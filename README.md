@@ -93,7 +93,7 @@ The Song Lyrics Converter project automates the conversion of SQL data into form
 
 | File                                                      | Summary                                                                                                                                                                                                                                                                                                                          |
 | ---                                                       | ---                                                                                                                                                                                                                                                                                                                              |
-| [convert_contents.py](local_function/convert_contents.py) | This code module, part of a larger repository, extracts key strings and splits content into two distinct sections based on region markers. It processes input strings, identifying key strings and splitting the content into verses. Each verse is further divided into two regions, resulting in two separate content streams. |
+| [convert_contents.py](local_function/convert_contents.py) | This code module, part of a larger repository, extracts key strings and splits content into two distinct sections based on region markers. It processes input strings, identifying key strings and splitting the content into verses, maps keys to ProPresenter/FreeShow format, and moves `Intro`, `Tag`, and `Outro` sections to the beginning of the output text in that order. |
 
 </details>
 

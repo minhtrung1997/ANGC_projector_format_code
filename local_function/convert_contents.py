@@ -122,6 +122,7 @@ def map_keys_to_propresenter(final_string, song_title="Unknown"):
     key_mapping = {
         'intro': 'Intro',
         'ending': 'Outro',
+        'outro': 'Outro',
         'chorus': 'Chorus',
         'chorus 2': 'Chorus2',
         'bridge': 'Bridge',
@@ -166,7 +167,61 @@ def map_keys_to_propresenter(final_string, song_title="Unknown"):
     
     return final_string
 
+def reorder_priority_sections(final_string, priority_sections=('Intro', 'Tag', 'Outro')):
+    """
+    Move priority sections (by default: Intro, Tag, Outro) to the beginning of
+    the converted text while preserving all section contents and the relative
+    order of remaining sections.
+    """
+    if not final_string:
+        return final_string
+
+    section_pattern = re.compile(r'(?m)^\[([^\[\]\n]+)\]')
+    matches = list(section_pattern.finditer(final_string))
+    if not matches:
+        return final_string
+
+    preamble = final_string[:matches[0].start()]
+    trailing_newlines = ''
+    if final_string.endswith('\n\n'):
+        trailing_newlines = '\n\n'
+    elif final_string.endswith('\n'):
+        trailing_newlines = '\n'
+
+    sections = []
+    for idx, match in enumerate(matches):
+        header = match.group(1).strip()
+        start = match.start()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(final_string)
+        sections.append((header, final_string[start:end]))
+
+    priority_lookup = {name.lower(): idx for idx, name in enumerate(priority_sections)}
+    priority_buckets = [[] for _ in priority_sections]
+    other_blocks = []
+
+    for header, block in sections:
+        bucket_idx = priority_lookup.get(header.lower())
+        if bucket_idx is not None:
+            priority_buckets[bucket_idx].append(block)
+        else:
+            other_blocks.append(block)
+
+    ordered_blocks = [block for bucket in priority_buckets for block in bucket] + other_blocks
+    if ordered_blocks == [block for _, block in sections]:
+        return final_string
+
+    rebuilt = '\n\n'.join(block.rstrip('\n') for block in ordered_blocks) + trailing_newlines
+    if preamble:
+        prefix = preamble if preamble.endswith('\n') else preamble + '\n'
+        return prefix + rebuilt
+    return rebuilt
+
 def main(raw_input_string, song_title="Unknown"):
+    """
+    Convert raw EasySlide song content into ProPresenter/FreeShow text format.
+    Priority sections ([Intro], [Tag], [Outro]) are placed at the start of the
+    output before other sections such as verses and choruses.
+    """
     # Remove the fault brackets
     input_string = remove_fault_brackets(raw_input_string)
     # Extract the key string
@@ -184,6 +239,8 @@ def main(raw_input_string, song_title="Unknown"):
     output_string = harmonize_key_propresent(output_string)
     # Map keys to ProPresenter/FreeShow format
     output_string = map_keys_to_propresenter(output_string, song_title)
+    # Move Intro, Tag, and Outro sections to the beginning of the output
+    output_string = reorder_priority_sections(output_string)
     return output_string
 
 # Test the function
